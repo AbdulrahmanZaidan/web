@@ -1,23 +1,23 @@
-# Kampüs Etkinlikleri — Sprint 8: MongoDB ve Mongoose
+# Kampüs Etkinlikleri — Sprint 10: Kayıt, giriş ve JWT
 
 **Öğrenci:** Abdelrahman Zidan · **Numara:** 2321032807
 
-Sprint 7'deki Express API, verisini artık MongoDB Atlas'ta tutar (Mongoose).
-Endpoint'ler ve durum kodları aynıdır; POST ile eklenen kayıtlar sunucu yeniden
-başlayınca kaybolmaz. Frontend (Sprint 6) değişmedi.
+Express + MongoDB API'de kullanıcı kaydı (`/auth/register`), giriş (`/auth/login`, JWT) ve
+`/auth/me` var. Etkinlik yazma istekleri token ister; etkinliği yalnızca sahibi (`owner`)
+değiştirebilir ya da silebilir. GET'ler serbest. Frontend (Sprint 6) değişmedi.
 
-**[Backend kurulum, schema, REST sözleşmesi ve Postman rehberi](backend/README.md)**
+**[Backend kurulum, REST sözleşmesi ve Postman rehberi](backend/README.md)**
 
 ```bash
 cd kampus-etkinlik/backend
 npm install
-cp .env.example .env    # MONGODB_URI'ye kendi Atlas adresinizi yazın
+cp .env.example .env    # MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN'i doldurun
 npm run seed
 npm run dev
 ```
 
 Kontrol: <http://localhost:3000/health>. Test: backend içinde `npm test`.
-Postman dosyası: `kampus-etkinlik/backend/requests/kampus-api.json`.
+Postman dosyası: `kampus-etkinlik/backend/requests/kampus-api.json` (39 istek, 132 test).
 
 ---
 

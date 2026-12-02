@@ -1,10 +1,12 @@
-# Kampüs Etkinlikleri — Sprint 9: Tam CRUD ve sorgular
+# Kampüs Etkinlikleri — Sprint 10: Kayıt, giriş ve JWT
 
 **Öğrenci:** Abdelrahman Zidan · **Numara:** 2321032807
 
-`kampus-etkinlik/backend` klasöründeki Express + MongoDB API artık tam CRUD'dur:
-GET, POST, **PATCH**, **DELETE**, `?search=` / `?category=` filtreleri ve `GET /events/upcoming`.
-Tarihler API'de `GG-AA-YYYY`, veritabanında `Date`'tir. Örnek veri `npm run seed` ile eklenir.
+`kampus-etkinlik/backend` klasöründeki Express + MongoDB API'ye kimlik ve yetki eklendi:
+`POST /auth/register` (parola bcrypt hash olarak saklanır), `POST /auth/login` (JWT `token` + `user`),
+`GET /auth/me`. Etkinlik POST, PATCH, DELETE artık `Authorization: Bearer <token>` ister (yoksa 401);
+her etkinliğin bir `owner`'ı vardır ve başkasının etkinliğini değiştirmeye çalışan 403 alır.
+GET istekleri Sprint 9'daki gibi token'sız çalışır. Hiçbir yanıtta `passwordHash` yoktur.
 Frontend, Sprint 6 sürümüdür; API bağlantısı Sprint 11'de yapılacaktır. Vercel ayarı değişmez.
 
 **[Backend kurulum, REST sözleşmesi ve Postman rehberi](kampus-etkinlik/backend/README.md)**
@@ -14,17 +16,18 @@ Repository kökünden Windows PowerShell ile:
 ```powershell
 cd kampus-etkinlik/backend
 npm install
-Copy-Item .env.example .env   # MONGODB_URI'ye kendi Atlas adresinizi yazın
+Copy-Item .env.example .env   # MONGODB_URI, JWT_SECRET ve JWT_EXPIRES_IN'i doldurun
 npm run seed
 npm run dev
 ```
 
 Git Bash/macOS/Linux için kopyalama komutu: `cp .env.example .env`.
+`JWT_SECRET` üretmek için: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`.
+`JWT_SECRET` yoksa sunucu açılmaz; kodda yedek secret yoktur.
 Kontrol: <http://localhost:3000/health>. Test: backend içinde `npm test`.
-Postman dosyası: `kampus-etkinlik/backend/requests/kampus-api.json` (18 istek, 45 test);
-sonuç: `run-results.json`. Masada kontrol: `newman run https://webdersi.vercel.app/test.json`.
-Teslim: her adım ayrı commit; gerçek Atlas adresi/şifresi hiçbir commit'te yer almaz.
-GitHub'a push ve ders sitesine teslim kullanıcı tarafından yapılır.
+Postman dosyası: `kampus-etkinlik/backend/requests/kampus-api.json` (39 istek, 132 test);
+sonuç: `run-results.json`. Terminalde: `npx newman run requests/kampus-api.json`.
+Teslim: her adım ayrı commit; `.env`, gerçek Atlas adresi/şifresi ve gerçek `JWT_SECRET` hiçbir commit'te yer almaz.
 
 ---
 
