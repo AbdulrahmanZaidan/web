@@ -4,12 +4,23 @@ import { todayStart } from "../utils/date.js";
 
 // İstemcinin gönderebileceği alanlar; _id, createdAt gibi alanlar sunucuya aittir.
 const ALLOWED_FIELDS = ["title", "category", "capacity", "date", "time", "location", "description"];
-// PATCH ile gönderilirse açıkça 400 dönen alanlar.
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+// PATCH ile gönderilirse açıkça 400 dönen alanlar. owner da değiştirilemez.
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
 // Aynı 404 tek yerde: biçimi yanlış ya da olmayan id.
 function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
+}
+
+// 403: kim olduğu biliniyor ama etkinlik onun değil.
+function forbidden(res) {
+  return res.status(403).json({ error: { message: "You can only change your own events" } });
+}
+
+// owner bir ObjectId, req.user.id bir metin: === ile doğrudan karşılaştırılamaz.
+// Sahibi olmayan eski kayıtlarda owner yoktur; onları kimse değiştiremez.
+function isOwner(event, userId) {
+  return event.owner != null && event.owner.toString() === userId;
 }
 
 function pickAllowed(body) {
@@ -66,7 +77,8 @@ export async function createEvent(req, res, next) {
       return res.status(400).json({ error: { message: "Request body must be a JSON object" } });
     }
     // Doğrulamayı schema yapar (required, enum, minlength...).
-    const event = await Event.create(pickAllowed(body));
+    // owner token'dan gelir ve en sonda yazılır: body'deki sahte owner hiçbir zaman kazanmaz.
+    const event = await Event.create({ ...pickAllowed(body), owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (err.name === "ValidationError") {
@@ -78,7 +90,12 @@ export async function createEvent(req, res, next) {
 
 export async function updateEvent(req, res, next) {
   try {
+    // Önce bul, sonra sor: bu kimin? Yoksa 404, başkasınınsa 403, sonra güncelle.
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res);
+    if (!isOwner(event, req.user.id)) return forbidden(res);
+
     const body = req.body ?? {};
     if (typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({ error: { message: "Request body must be a JSON object" } });
@@ -95,17 +112,17 @@ export async function updateEvent(req, res, next) {
     if (Object.keys(data).length === 0) {
       return res.status(400).json({ error: { message: "No updatable fields in body" } });
     }
-    const event = await Event.findByIdAndUpdate(req.params.id, data, {
-      returnDocument: "after", // güncellenmiş kaydı döndür
-      runValidators: true, // schema kuralları güncellemede de çalışsın
-    });
-    if (!event) return notFound(res);
+    // save() schema kurallarını çalıştırır; biri geçersizse hiçbir alan kaydedilmez.
+    event.set(data);
+    await event.save();
     res.json(event);
   } catch (err) {
-    // Güncellemede yanlış tip/tarih ValidationError değil doğrudan CastError verir.
+    // Yanlış tip/tarih: ValidationError (içinde CastError).
     if (err.name === "ValidationError" || err.name === "CastError") {
       return res.status(400).json({ error: { message: err.message } });
     }
+    // Bulduktan sonra, kaydetmeden önce silinmiş.
+    if (err.name === "DocumentNotFoundError") return notFound(res);
     next(err);
   }
 }
@@ -113,8 +130,10 @@ export async function updateEvent(req, res, next) {
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res); // ikinci silme de buraya düşer
+    if (!isOwner(event, req.user.id)) return forbidden(res);
+    await event.deleteOne();
     res.status(204).end(); // 204: gövde yok
   } catch (err) {
     next(err);
