@@ -1,28 +1,48 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { getErrorMessage } from '../../api/client'
 import { categories, type EventFormData, type EventFormErrors } from '../../types/campus-event'
 import { validateEvent } from '../../utils/validate-event'
 interface EventFormProps {
   initialData: EventFormData
   submitText: string
-  onSubmit: (data: EventFormData) => void
+  submittingText?: string
+  // Sayfa API isteğini yapar; hata fırlatırsa form mesajı üstte gösterir.
+  onSubmit: (data: EventFormData) => Promise<void>
 }
-function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
+function EventForm({ initialData, submitText, submittingText = 'Gönderiliyor…', onSubmit }: EventFormProps) {
   const [data, setData] = useState<EventFormData>(initialData)
   const [errors, setErrors] = useState<EventFormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  // Düğme kilitlenmeden önce gelen ikinci gönderim (çift tıklama, Enter) de engellenir.
+  const busy = useRef(false)
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     setData({ ...data, [e.target.name]: e.target.value })
   }
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (busy.current) return
     const found = validateEvent(data)
     setErrors(found)
-    if (Object.keys(found).length === 0) onSubmit(data)
+    if (Object.keys(found).length > 0) return
+    busy.current = true
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      await onSubmit(data)
+    } catch (err) {
+      // Yazılanlar silinmez; kullanıcı düzeltip yeniden gönderebilir.
+      setSubmitError(getErrorMessage(err))
+      busy.current = false
+      setSubmitting(false)
+    }
   }
-  return <form className="event-form" noValidate onSubmit={handleSubmit}>
+  return <form className="event-form" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
+    {submitError && <p className="notice notice-error" role="alert">{submitError}</p>}
     <div className="form-field">
       <label htmlFor="title">Etkinlik Adı</label>
-      <input type="text" id="title" name="title" value={data.title} onChange={handleChange} required aria-invalid={errors.title ? true : undefined} aria-describedby={errors.title ? "title-error" : undefined} />
+      <input type="text" id="title" name="title" value={data.title} onChange={handleChange} required maxLength={100} aria-invalid={errors.title ? true : undefined} aria-describedby={errors.title ? "title-error" : undefined} />
       {errors.title && <span id="title-error" className="hata-metni" role="alert">{errors.title}</span>}
     </div>
     <div className="form-field">
@@ -52,10 +72,10 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
     </div>
     <div className="form-field">
       <label htmlFor="description">Açıklama</label>
-      <textarea id="description" name="description" value={data.description} onChange={handleChange} required aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : undefined} rows={5} maxLength={2000} />
+      <textarea id="description" name="description" value={data.description} onChange={handleChange} required aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : undefined} rows={5} maxLength={500} />
       {errors.description && <span id="description-error" className="hata-metni" role="alert">{errors.description}</span>}
     </div>
-    <div className="detail-actions"><button type="submit">{submitText}</button><Link to="/admin">Vazgeç</Link></div>
+    <div className="detail-actions"><button type="submit" disabled={submitting}>{submitting ? submittingText : submitText}</button><Link to="/admin">Vazgeç</Link></div>
   </form>
 }
 export default EventForm
