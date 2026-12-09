@@ -47,6 +47,7 @@ PORT=3000
 MONGODB_URI=<Atlas bağlantı adresiniz>/kampus
 JWT_SECRET=<uzun rastgele değer>
 JWT_EXPIRES_IN=1h
+CORS_ORIGIN=http://localhost:5173
 ```
 
 - `MONGODB_URI`: Atlas › cluster › Connect › Drivers; `<db_password>` yerine şifre; `.net/` sonrasına `kampus`.
@@ -57,6 +58,8 @@ JWT_EXPIRES_IN=1h
   node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
   ```
 
+- `CORS_ORIGIN` (Sprint 11): tarayıcıda API'yi kullanabilecek tek adres, frontend'in adresi. Harfi harfine eşleşmeli:
+  sonda `/` yok, port doğru; `localhost` ile `127.0.0.1` farklıdır. Yoksa hiçbir siteye izin verilmez.
 - `JWT_EXPIRES_IN`: token süresi (`1h` = 1 saat). Süresi dolan token 401 alır, kullanıcı yeniden giriş yapar.
 
 `JWT_SECRET` yoksa sunucu açılmaz: `Sunucu başlatılamadı: JWT_SECRET tanımlı değil (.env dosyasına ekleyin)`.

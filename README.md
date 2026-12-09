@@ -1,3 +1,82 @@
+# Kampüs Etkinlikleri — Sprint 11: Frontend ile backend'i bağlama
+
+**Öğrenci:** Abdelrahman Zidan · **Numara:** 2321032807
+
+React arayüzü artık sahte veri yerine kendi Express + MongoDB API'mizle konuşur: etkinlik listesi,
+detay, yaklaşanlar, arama/kategori, kayıt, giriş, oturum, ekleme, düzenleme ve silme.
+Bütün istekler **Axios** ile tek ortak istemciden (`src/api/client.ts`) geçer; `fetch` yoktur.
+API adresi yalnızca `VITE_API_BASE_URL`'den gelir; kodda sabit adres yoktur. `src/data` silindi.
+
+## Çalıştırma (iki terminal)
+
+Backend (terminal 1):
+
+```bash
+cd kampus-etkinlik/backend
+npm install
+cp .env.example .env    # MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGIN
+npm run seed
+npm run dev             # http://localhost:3000
+```
+
+Frontend (terminal 2):
+
+```bash
+cd kampus-etkinlik/frontend
+npm install
+cp .env.example .env    # VITE_API_BASE_URL=http://localhost:3000
+npm run dev             # http://localhost:5173
+```
+
+Windows PowerShell'de kopyalama: `Copy-Item .env.example .env`. `.env` değişince Vite ve backend yeniden başlatılır.
+
+| Dosya | Anahtar | Örnek |
+|---|---|---|
+| `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:3000` |
+| `backend/.env` | `CORS_ORIGIN` | `http://localhost:5173` (sonda `/` yok) |
+
+`.env` dosyaları repoda yoktur; yalnızca `.env.example` dosyaları vardır.
+
+## Neler değişti
+
+| Dosya | Görev |
+|---|---|
+| `frontend/src/api/client.ts` | `axios.create({ baseURL })`, token ekleyen request interceptor, hata mesajı yardımcısı |
+| `frontend/src/api/event-service.ts` | `getEvents`, `getUpcomingEvents`, `getEventById`, `createEvent`, `updateEvent`, `deleteEvent` |
+| `frontend/src/api/auth-service.ts` | `register`, `login`, `getCurrentUser` (`GET /auth/me`) |
+| `frontend/src/context/AuthContext.tsx` | `user`, `loading`, `login`, `logout`; token `localStorage`'da, açılışta `/auth/me` |
+| `frontend/src/context/EventsContext.tsx` | Liste API'den; `loading`, `error`; önce API sonra state |
+| `frontend/src/components/auth/ProtectedRoute.tsx` | `/admin`, `/admin/new`, `/admin/:id/edit` giriş ister |
+| `frontend/src/types/` | `_id`, `owner`, `User` tipi |
+| `frontend/src/utils/format-date.ts` | `apiDateToInput` ("15-10-2026" → "2026-10-15"), `inputDateToApi` |
+| `backend/src/app.js` | `cors({ origin: process.env.CORS_ORIGIN })`: yalnızca frontend adresi |
+
+## Arayüz sözleşmesi
+
+- Sayfa adresleri vizedeki gibi: `/events`, `/events/:id`, `/admin`, `/admin/new`, `/admin/:id/edit`, `/login`, `/register`.
+- Form id'leri: `title`, `category`, `date`, `time`, `location`, `capacity`, `description`; `name`, `email`, `password`.
+- Veri beklenirken “Yükleniyor…”, liste boşsa “Henüz etkinlik yok.”, API'ye ulaşılamazsa `role="alert"` ile
+  “Sunucuya ulaşılamadı.”, olmayan etkinlikte “Kayıt bulunamadı.”
+- Hata mesajları: yanıt yok → “Sunucuya ulaşılamadı.”, 401 → “Giriş yapmalısınız.” (girişte “E-posta ya da şifre hatalı.”),
+  403 → “Bu etkinlik size ait değil.”, 404 → “Kayıt bulunamadı.”, 409 (kayıt) → “Bu e-posta zaten kayıtlı.”
+- Giriş yapınca menüde Yönetim, kullanıcının adı ve Çıkış; değilse Giriş ve Kayıt. Çıkış token'ı siler.
+- Düzenle/Sil ve “Bu etkinliği güncelle” yalnızca `owner === user._id` olduğunda görünür. Asıl kontrol backend'dedir (403).
+- Ana sayfa `GET /events/upcoming`; arama ve kategori `GET /events?search=…&category=…` (süzmeyi backend yapar).
+- Gönderim sürerken düğme kilitlenir (“Gönderiliyor…”, “Giriş yapılıyor…”): çift tıklama tek kayıt.
+
+## Testler
+
+```bash
+cd kampus-etkinlik/backend && npm test     # 82 test (CORS testi dahil)
+cd kampus-etkinlik/frontend && npm test && npm run lint && npm run build
+```
+
+Kontrol: <http://localhost:3000/health> → `"student": "2321032807"`.
+
+**[Backend kurulum, REST sözleşmesi ve Postman rehberi](kampus-etkinlik/backend/README.md)**
+
+---
+
 # Kampüs Etkinlikleri — Sprint 10: Kayıt, giriş ve JWT
 
 **Öğrenci:** Abdelrahman Zidan · **Numara:** 2321032807
