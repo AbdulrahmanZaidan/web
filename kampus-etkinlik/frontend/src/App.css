@@ -230,3 +230,10 @@ nav a:focus-visible { outline-color: var(--renk-koyu); }
   .tablo td .islemler { display: flex; }
   .tablo td[data-baslik]::before { content: attr(data-baslik) ": "; font-weight: 700; }
 }
+
+/* Sprint 11: oturum menüsü, kilitli düğme, durum yazıları. */
+nav { align-items: center; }
+.nav-user { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--bosluk-m); font-weight: bold; color: var(--renk-koyu); background: var(--renk-acik); border-radius: var(--kose); }
+.nav-logout { width: auto; min-width: 0; min-height: 44px; padding: var(--bosluk-xs) var(--bosluk-m); }
+button:disabled { opacity: .6; cursor: not-allowed; }
+.islem-yok { color: var(--renk-ikincil); }
