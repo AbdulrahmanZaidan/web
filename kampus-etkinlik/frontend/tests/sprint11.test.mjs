@@ -48,6 +48,14 @@ test('Sözleşme: Axios, tek istemci, fetch yok, sabit adres yok, src/data silin
   assert.match(client, /axios\.create\(\{\s*baseURL: import\.meta\.env\.VITE_API_BASE_URL,?\s*\}\)/)
   assert.match(client, /interceptors\.request\.use/)
   assert.match(client, /`Bearer \$\{token\}`/)
+  assert.match(client, /interceptors\.response\.use/, 'JSON olmayan yanıt veri sayılmaz')
+  for (const text of ['Sunucuya ulaşılamadı.', 'Giriş yapmalısınız.', 'Bu etkinlik size ait değil.', 'Kayıt bulunamadı.']) {
+    assert.ok(client.includes(text), text)
+  }
+  assert.match(client, /interceptors\.response\.use/, 'JSON olmayan yanıt veri sayılmaz')
+  for (const text of ['Sunucuya ulaşılamadı.', 'Giriş yapmalısınız.', 'Bu etkinlik size ait değil.', 'Kayıt bulunamadı.']) {
+    assert.ok(client.includes(text), text)
+  }
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.ok(pkg.dependencies.axios)
   const example = readFileSync(join(root, '.env.example'), 'utf8')

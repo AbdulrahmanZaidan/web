@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { AxiosError } from 'axios'
 
 export const TOKEN_KEY = 'token'
 
@@ -12,6 +12,16 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
+})
+
+// API her zaman JSON döndürür (204 hariç). Adres yanlışsa (ör. .env eksik) gelen HTML sayfası
+// veri sanılmasın: yanıtsız hata gibi davranılır, ekranda "Sunucuya ulaşılamadı." görünür.
+api.interceptors.response.use((response) => {
+  const type = String(response.headers['content-type'] ?? '')
+  if (response.status !== 204 && !type.includes('application/json')) {
+    return Promise.reject(new AxiosError('API yanıtı JSON değil', AxiosError.ERR_BAD_RESPONSE, response.config, response.request))
+  }
+  return response
 })
 
 export function getErrorStatus(error: unknown): number | undefined {
