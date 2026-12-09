@@ -1,7 +1,8 @@
 export type Category = 'Seminer' | 'Atölye' | 'Söyleşi' | 'Yarışma'
 
+// API'den gelen etkinlik. MongoDB kimliği _id; tarih "GG-AA-YYYY".
 export interface CampusEvent {
-  id: string
+  _id: string
   title: string
   category: Category
   capacity: number
@@ -9,10 +10,24 @@ export interface CampusEvent {
   time: string
   location: string
   description: string
-  image?: string
+  // Etkinliği oluşturan kullanıcının _id'si.
+  owner: string
+  createdAt?: string
+  updatedAt?: string
 }
 
-// Form alanları metin döndürür; kayıtta kontenjan sayıya çevrilir.
+// API'ye gönderilen gövde. owner yok: sahibi backend token'dan belirler.
+export interface EventPayload {
+  title: string
+  category: Category
+  capacity: number
+  date: string
+  time: string
+  location: string
+  description: string
+}
+
+// Form alanları metin döndürür; tarih "YYYY-AA-GG" (input type="date").
 export interface EventFormData {
   title: string
   category: Category | ''
