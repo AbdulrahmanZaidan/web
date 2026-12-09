@@ -17,11 +17,14 @@ function EventsPage() {
   const [filtered, setFiltered] = useState<CampusEvent[]>([])
   const [filterLoading, setFilterLoading] = useState(false)
   const [filterError, setFilterError] = useState('')
+  // Arama kutusu ya da kategori bir kez değişince her değişiklikte getEvents yeniden çağrılır
+  // (temizlenince de: /events). Hiç dokunulmadıysa Context'in ilk yüklediği liste gösterilir.
+  const [touched, setTouched] = useState(false)
   const isFiltering = searchText.trim() !== '' || category !== ''
 
   // Süzmeyi backend yapar: /events?search=atölye&category=Seminer
   useEffect(() => {
-    if (!isFiltering) return
+    if (!touched) return
     let ignore = false
     setFilterLoading(true)
     setFilterError('')
@@ -32,18 +35,26 @@ function EventsPage() {
         .finally(() => { if (!ignore) setFilterLoading(false) })
     }, SEARCH_DELAY)
     return () => { ignore = true; clearTimeout(timer) }
-  }, [searchText, category, isFiltering])
+  }, [searchText, category, touched])
 
-  // Arama ve kategori boşsa Context'teki tam liste (GET /events) gösterilir.
-  const events = isFiltering ? filtered : context.events
-  const loading = isFiltering ? filterLoading : context.loading
-  const error = isFiltering ? filterError : context.error
+  const events = touched ? filtered : context.events
+  const loading = touched ? filterLoading : context.loading
+  const error = touched ? filterError : context.error
+
+  function handleSearchChange(text: string) {
+    setSearchText(text)
+    setTouched(true)
+  }
+  function handleCategoryChange(value: Category | '') {
+    setCategory(value)
+    setTouched(true)
+  }
 
   return <>
     <title>Etkinlikler — Kampüs Etkinlikleri</title>
     <h2>Etkinlikler</h2>
     <EventFilter searchText={searchText} category={category} categories={categories}
-      onSearchChange={setSearchText} onCategoryChange={setCategory} />
+      onSearchChange={handleSearchChange} onCategoryChange={handleCategoryChange} />
     {loading ? <Loading /> : error ? <ErrorMessage message={error} /> : <>
       {isFiltering && <p id="sonuc" role="status">{events.length} etkinlik bulundu.</p>}
       <EventList events={events}
