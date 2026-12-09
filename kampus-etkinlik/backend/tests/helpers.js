@@ -19,6 +19,7 @@ export async function createTestEnv(port) {
     MONGODB_URI: mongo.getUri("kampus"),
     JWT_SECRET: randomBytes(48).toString("hex"),
     JWT_EXPIRES_IN: "1h",
+    CORS_ORIGIN: "http://localhost:5173",
     DOTENV_CONFIG_PATH: "/nonexistent/.env",
   };
   return { mongo, env };

@@ -4,7 +4,9 @@ import authRoutes from "./routes/auth-routes.js";
 import eventRoutes from "./routes/event-routes.js";
 
 const app = express();
-app.use(cors());
+// Sprint 11: yalnızca kendi frontend adresimize izin verilir (protokol + alan adı + port, sonda / yok).
+// CORS_ORIGIN tanımlı değilse hiçbir siteye izin verilmez ("*" olmaz).
+app.use(cors({ origin: process.env.CORS_ORIGIN || false }));
 app.use(express.json());
 
 app.get("/health", (req, res) => {
