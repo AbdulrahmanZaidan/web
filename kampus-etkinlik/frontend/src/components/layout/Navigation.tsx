@@ -1,12 +1,17 @@
+import { startTransition } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 function Navigation() {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
+  // Ana sayfaya gidiş ve çıkış aynı geçişte uygulanır. Ayrı olursa korumalı bir sayfadayken
+  // (ör. /admin) önce kullanıcı silinir ve sayfa ana sayfa yerine girişe yönlenir.
   function handleLogout() {
-    logout()
-    navigate('/')
+    startTransition(() => {
+      navigate('/')
+      logout()
+    })
   }
   return <nav aria-label="Ana menü">
     <NavLink to="/" end>Ana Sayfa</NavLink>
