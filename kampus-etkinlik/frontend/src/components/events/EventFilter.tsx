@@ -13,7 +13,7 @@ function EventFilter({ searchText, category, categories, onSearchChange, onCateg
     <form className="filtre" role="search" onSubmit={(e) => e.preventDefault()}>
       <div>
         <label htmlFor="search">Etkinlik ara</label>
-        <input id="search" type="search" placeholder="Başlık veya açıklama ara…" value={searchText}
+        <input id="search" type="search" placeholder="Etkinlik adı ara…" value={searchText}
           onChange={(e) => onSearchChange(e.target.value)} />
       </div>
       <div>

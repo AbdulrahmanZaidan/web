@@ -7,12 +7,12 @@ interface EventListProps {
   className?: string
 }
 
-function EventList({ events, emptyText = 'Etkinlik bulunamadı.', className = '' }: EventListProps) {
+function EventList({ events, emptyText = 'Henüz etkinlik yok.', className = '' }: EventListProps) {
   return (
     <div className={`event-grid${className ? ` ${className}` : ''}`}>
-      {events.length === 0 ? <p className="empty-state">{emptyText}</p> :
+      {events.length === 0 ? <p className="empty-state" role="status">{emptyText}</p> :
         events.map((event) => (
-          <EventCard key={event.id} event={event} />
+          <EventCard key={event._id} event={event} />
         ))}
     </div>
   )
